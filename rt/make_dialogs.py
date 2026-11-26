@@ -6,7 +6,7 @@
 Each call is a stereo 8 kHz WAV as the user's device hears it: left = the caller (after the
 network delay), right = the user's microphone. NAME.truth.txt lists what was scripted: each
 caller reply gap as the device sees it, each caller backchannel, and each user interruption
-with the caller's reaction, so the call layer's measurements can be checked (test T36).
+with the caller's reaction, so the call layer's measurements can be checked (test T40).
 
 Callers (the same script seed, different behaviour):
   dlg_genuine              human voice and timing: replies 0.2 s +- 0.35 s after the user, plus

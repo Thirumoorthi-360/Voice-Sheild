@@ -25,7 +25,7 @@ Work split and tracker: `D:\VoiceShield_Project_Split.xlsx`.
 | `rt/make_dialogs.py` | TT07 | Simulated two-sided calls (caller left, user right) with a script of every gap, backchannel and interruption |
 | `rt/run_codec_tests.py` | TT03 | Test T15: calls through G.711, AMR-NB (with and without DTX), AMR-WB, Opus, then the detector |
 | `rt/tests/test_fusion.cpp` | | Tests T20-T23: no drift on genuine calls, evidence counted once, mid-call takeover, prior once |
-| `rt/tests/test_call.cpp` | | Call layer tests: T36 (measures match the script), T28, T21, T20 and T37 on two-sided calls |
+| `rt/tests/test_call.cpp` | | Call layer tests: T40 (measures match the script), T28, T21, T20 and T41 on two-sided calls |
 | `rt/library.json` | | Lets PlatformIO build `voiceshield_rt.cpp` as a library |
 | `lpc.cpp` | E01 | LPC learning engine (Parts A-E): `synth`, `custom`, `analyze` and `selftest` (T01-T07) |
 | `firmware/common/` | E03 | Board-independent app loop (`vs_app.cpp`) and the port interface (`vs_port.h`) |
@@ -174,7 +174,7 @@ How it reads the conversation:
   Stopping within 0.25 s is not counted, because it may just be the end of the caller's
   sentence. So the other extreme in Framework 4.5, a bot that stops at once, is not scored.
 - **Speakerphone:** with `user80 = NULL`, or with both sides mixed into one stream, the
-  conversation checks stay off and the detector works exactly as before (T37).
+  conversation checks stay off and the detector works exactly as before (T41).
 
 `vs_host` runs a stereo WAV (left = caller, right = user) through the call layer; `-e` prints
 every turn, reply gap, backchannel and interruption, `-m` mixes both sides into one stream, and
@@ -246,7 +246,7 @@ From `make_dialogs.py`. The round trip is 300 ms; "jittery" varies it by ±100 m
 | Adversarial voice, low-latency | 59 ms | 0 | not scored | ALERT 74.5 s | ALERT 61.4 s |
 
 - The call layer found every scripted reply gap (worst error 17 ms), every backchannel and every
-  interruption it should count, with no extra ones (T36).
+  interruption it should count, with no extra ones (T40).
 - The conversation checks add up to +2.3 on the bots, but the **adversarial voice with cascaded
   timing still evades**. Its evidence arrives at different times (the gap spread after the 6th
   reply, the backchannel clock gradually, interruptions one by one). In between, its

@@ -1,5 +1,5 @@
 // test_call.cpp - tests for the call layer (E06) on two-sided simulated calls (TT07):
-// T36, T28, T21, T20 and T37, then a table of what the conversation checks add.
+// T40, T28, T21, T20 and T41, then a table of what the conversation checks add.
 //
 //   test_call <dialogs_dir>
 //
@@ -119,7 +119,7 @@ Result run(const Stereo& a, int mode = 0) {
     return r;
 }
 
-// The plain voice detector on one stream, for comparison (T37).
+// The plain voice detector on one stream, for comparison (T41).
 std::vector<float> plainLlrs(const std::vector<int16_t>& pcm) {
     static VSDetector det;
     vs_init(&det, nullptr, nullptr);
@@ -180,20 +180,20 @@ int main(int argc, char** argv) {
         Row row{name, run(a, 0), run(a, 1), run(a, 2)};
         const Result& r = row.duplex;
 
-        // T36: the call layer measures what the script did
+        // T40: the call layer measures what the script did
         const Match g = matchEvents(tr.gaps, r.gaps, 0.10f, 0.06f);
-        check(g.matched == static_cast<int>(tr.gaps.size()) && g.extra == 0, "T36",
+        check(g.matched == static_cast<int>(tr.gaps.size()) && g.extra == 0, "T40",
               std::string(name) + fmt(": reply gaps %.0f of %.0f found, %.0f extra (worst error %.0f ms)",
                                       g.matched, static_cast<double>(tr.gaps.size()), g.extra, 1000.0 * g.worstV));
         const Match b = matchEvents(tr.backchannels, r.backchannels, 0.10f, 0.08f);
-        check(b.matched == static_cast<int>(tr.backchannels.size()) && b.extra == 0, "T36",
+        check(b.matched == static_cast<int>(tr.backchannels.size()) && b.extra == 0, "T40",
               std::string(name) + fmt(": backchannels %.0f of %.0f found, %.0f extra", b.matched,
                                       static_cast<double>(tr.backchannels.size()), b.extra));
         std::vector<Ev> counted;                            // the interruptions the layer should count
         for (const Ev& e : tr.barges)
             if (e.type == 2 || e.v >= minYield + 0.05f) counted.push_back(e);
         const Match i = matchEvents(counted, r.barges, 0.10f, 0.08f);
-        check(i.matched == static_cast<int>(counted.size()) && i.extra == 0, "T36",
+        check(i.matched == static_cast<int>(counted.size()) && i.extra == 0, "T40",
               std::string(name) + fmt(": interruptions %.0f of %.0f found with the right outcome, %.0f extra "
                                       "(%.0f scripted stops were too quick to count)",
                                       i.matched, static_cast<double>(counted.size()), i.extra,
@@ -244,18 +244,18 @@ int main(int argc, char** argv) {
             check(row.duplex.last.state != VS_ALERT && row.duplex.maxS < def.h_alert, "T20",
                   row.name + fmt(": both sides, no alert, highest S %.2f below h %.1f", row.duplex.maxS, def.h_alert));
 
-    // T37: without the user's side the conversation checks stay off
+    // T41: without the user's side the conversation checks stay off
     for (const Row& row : rows) {
         if (row.name != "dlg_genuine" && row.name != "dlg_bot_cascaded") continue;
         const Stereo a = loadStereo(dir + "/" + row.name + ".wav");
         const std::vector<float> plain = plainLlrs(a.caller);
         bool same = plain.size() == row.callerOnly.windows.size();
         for (size_t k = 0; same && k < plain.size(); ++k) same = plain[k] == row.callerOnly.windows[k].llr;
-        check(same, "T37", row.name + ": caller side only = the voice detector alone, window for window");
+        check(same, "T41", row.name + ": caller side only = the voice detector alone, window for window");
         double conv = 0.0;
         for (const Window& w : row.mixed.windows)
             for (int c = VS_FIRST_CONV_CHECK; c < VS_NUM_CHECKS; ++c) conv += std::fabs(w.contrib[c]);
-        check(conv == 0.0 && !row.mixed.last.ready[VS_CHK_TURN_GAPS] && row.mixed.stats.gaps == 0, "T37",
+        check(conv == 0.0 && !row.mixed.last.ready[VS_CHK_TURN_GAPS] && row.mixed.stats.gaps == 0, "T41",
               row.name + ": both sides mixed (speakerphone): conversation checks off, nothing added");
     }
 

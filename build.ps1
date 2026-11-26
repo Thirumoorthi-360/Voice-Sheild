@@ -43,7 +43,7 @@ try {
     .\tests\test_fusion.exe calls @((Get-ChildItem calls\genuine_s*\human_like.wav).FullName)
     if ($LASTEXITCODE) { throw "fusion tests failed" }
 
-    Write-Host "== call layer (E06): two-sided simulated calls (TT07), tests T20, T21, T28, T36, T37"
+    Write-Host "== call layer (E06): two-sided simulated calls (TT07), tests T20, T21, T28, T40, T41"
     py -3.11 make_dialogs.py --out calls\dialogs
     if ($LASTEXITCODE) { throw "make_dialogs.py failed" }
     g++ -O2 -std=c++17 -Wall -Wextra -I . tests\test_call.cpp vs_call.cpp voiceshield_rt.cpp -o tests\test_call.exe
