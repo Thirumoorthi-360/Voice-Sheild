@@ -1,0 +1,6 @@
+*.exe
+*.o
+rt/build/
+rt/calls/
+firmware/*/.pio/
+firmware/*/src/replay_audio.h

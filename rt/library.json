@@ -1,0 +1,12 @@
+{
+  "name": "voiceshield_rt",
+  "version": "0.4.0",
+  "description": "VoiceShield live detector core (streaming, no heap, float32). Used by the firmware in ../firmware.",
+  "frameworks": "*",
+  "platforms": "*",
+  "build": {
+    "srcDir": ".",
+    "includeDir": ".",
+    "srcFilter": ["+<voiceshield_rt.cpp>"]
+  }
+}
