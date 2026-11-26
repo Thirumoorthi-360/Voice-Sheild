@@ -7,8 +7,9 @@
 #include <string>
 #include <vector>
 
-// Reads a 16-bit PCM WAV file, averaging channels to mono. Returns false and sets err on failure.
-inline bool readWav(const char* path, std::vector<int16_t>& out, int& fs, std::string& err) {
+// Reads a 16-bit PCM WAV file, one vector per channel. Returns false and sets err on failure.
+inline bool readWavChannels(const char* path, std::vector<std::vector<int16_t>>& out, int& fs,
+                            std::string& err) {
     std::ifstream f(path, std::ios::binary);
     if (!f) { err = "cannot open file"; return false; }
     char id[4];
@@ -37,12 +38,9 @@ inline bool readWav(const char* path, std::vector<int16_t>& out, int& fs, std::s
             const size_t frames = size / (2u * channels);
             std::vector<int16_t> inter(frames * channels);
             f.read(reinterpret_cast<char*>(inter.data()), static_cast<std::streamsize>(inter.size() * 2));
-            out.resize(frames);
-            for (size_t i = 0; i < frames; ++i) {
-                int acc = 0;
-                for (int c = 0; c < channels; ++c) acc += inter[i * channels + c];
-                out[i] = static_cast<int16_t>(acc / channels);
-            }
+            out.assign(channels, std::vector<int16_t>(frames));
+            for (size_t i = 0; i < frames; ++i)
+                for (int c = 0; c < channels; ++c) out[c][i] = inter[i * channels + c];
             fs = static_cast<int>(rate);
             return true;
         } else {
@@ -51,4 +49,17 @@ inline bool readWav(const char* path, std::vector<int16_t>& out, int& fs, std::s
     }
     err = "no data chunk";
     return false;
+}
+
+// Reads a 16-bit PCM WAV file, averaging channels to mono. Returns false and sets err on failure.
+inline bool readWav(const char* path, std::vector<int16_t>& out, int& fs, std::string& err) {
+    std::vector<std::vector<int16_t>> ch;
+    if (!readWavChannels(path, ch, fs, err)) return false;
+    out.assign(ch[0].size(), 0);
+    for (size_t i = 0; i < out.size(); ++i) {
+        int acc = 0;
+        for (const auto& c : ch) acc += c[i];
+        out[i] = static_cast<int16_t>(acc / static_cast<int>(ch.size()));
+    }
+    return true;
 }

@@ -5,7 +5,8 @@
  * On voiced hops: Layer 1 (jitter, shimmer, residual kurtosis, formant jumps)
  * and Layer 2 (pitch micro-prosody). Pauses feed the breath and silence checks.
  * After each 1.5 s of voiced speech: per-window evidence l_t, CUSUM S_t and the alert
- * states (VoiceShield_Framework.md 5-6, VoiceShield.md 13.1).
+ * states (VoiceShield_Framework.md 5-6, VoiceShield.md 13.1). The conversation checks
+ * (Framework 4.5) are measured by the call layer (vs_call.cpp) and enter here as slow checks.
  *
  * Uses only logf, expf, cosf, atan2f, sqrtf, fabsf, memmove and memset.
  */
@@ -83,12 +84,19 @@ constexpr CheckSpec kChecks[VS_NUM_CHECKS] = {
     { 15.00f, 3.00f, true,  false },  /* % of voiced hops with an F2 jump  */
     {  2.50f, 0.50f, false, false },  /* pitch 2nd difference, %           */
     { 50.00f, 10.0f, true,  true  },  /* % of pauses that are too clean    */
+    /* conversation (Framework 4.5), all slow; set by the call layer */
+    { 200.0f, 40.0f, false, true  },  /* spread of turn gaps sigma_g, ms: people ~300-400,
+                                         a pipeline ~50-150 plus network jitter            */
+    { 20.00f, 4.00f, true,  true  },  /* s of user speech since the caller's last backchannel */
+    { 50.00f, 10.0f, true,  true  },  /* % of the user's interruptions talked over          */
 };
 
 /* Placeholders until learned (T24): the VoiceShield.md F5 weights, and c = minus half the
- * fast-check weight, so a window whose fast checks all sit at 0.5 adds nothing. */
+ * fast-check weight, so a window whose fast checks all sit at 0.5 adds nothing.
+ * Conversation weights are kept modest (Framework 4.5): low-latency agents already reply
+ * close to human timing, and some people rarely backchannel on the phone. */
 constexpr VSFusion kDefaultFusion = {
-    { 2.0f, 1.5f, 1.0f, 1.0f, 0.5f, 0.5f, 0.5f },
+    { 2.0f, 1.5f, 1.0f, 1.0f, 0.5f, 0.5f, 0.5f, 1.0f, 0.75f, 0.75f },
     -2.75f,          /* offset_c  */
     4.0f,            /* h_alert   */
     2.0f,            /* h_caution */
@@ -525,6 +533,10 @@ void checkValues(const VSDetector* d, bool windowOnly, float* value, uint8_t* re
     ready[VS_CHK_CLEAN_SILENCE] = d->pauses_total >= kMinPauses;
     value[VS_CHK_CLEAN_SILENCE] =
         d->pauses_total ? 100.0f * (float)d->pauses_clean / (float)d->pauses_total : 0.0f;
+    for (int k = 0; k < VS_NUM_CONV_CHECKS; ++k) {      /* from the call layer, running values */
+        ready[VS_FIRST_CONV_CHECK + k] = d->conv_ready[k];
+        value[VS_FIRST_CONV_CHECK + k] = d->conv_value[k];
+    }
 }
 
 /* Framework 6: close an evidence window, add l_t to the CUSUM, update the state. */
@@ -834,6 +846,13 @@ int vs_set_context(VSDetector* d, int unknown_number, int international, int sav
     return 0;
 }
 
+int vs_set_conversation(VSDetector* d, int check, float value, int ready) {
+    if (check < VS_FIRST_CONV_CHECK || check >= VS_NUM_CHECKS) return -1;
+    d->conv_value[check - VS_FIRST_CONV_CHECK] = value;
+    d->conv_ready[check - VS_FIRST_CONV_CHECK] = ready ? 1 : 0;
+    return 0;
+}
+
 const VSFusion* vs_default_fusion(void) { return &kDefaultFusion; }
 
 void vs_set_fusion(VSDetector* d, const VSFusion* f) { d->fusion = *f; }
@@ -860,6 +879,7 @@ const char* vs_check_name(int check) {
     static const char* const kNames[VS_NUM_CHECKS] = {
         "pitch too regular", "loudness too steady", "residual not pulse-like", "no breathing",
         "formant jumps", "pitch contour too smooth", "unnaturally clean silence",
+        "replies too regular", "no backchannels", "talks over the user",
     };
     return (check >= 0 && check < VS_NUM_CHECKS) ? kNames[check] : "?";
 }

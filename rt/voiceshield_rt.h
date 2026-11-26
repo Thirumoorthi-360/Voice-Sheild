@@ -66,16 +66,23 @@ typedef enum {
     VS_CHK_FORMANT_JUMPS,    /* formant jumps: % of voiced hops               */
     VS_CHK_PITCH_SMOOTH,     /* pitch contour too smooth: 2nd difference, %   */
     VS_CHK_CLEAN_SILENCE,    /* unnaturally clean silence: % of pauses        */
+    /* conversation checks (Framework 4.5): filled in by the call layer (vs_call.h), which
+     * hears both sides of the call; without it they stay not ready and add nothing */
+    VS_CHK_TURN_GAPS,        /* replies too regular: spread of turn gaps, ms           */
+    VS_CHK_NO_BACKCHANNEL,   /* no backchannels: s of user speech since the last one  */
+    VS_CHK_IGNORES_BARGE_IN, /* talks over the user: % of interruptions ignored       */
     VS_NUM_CHECKS
 } VSCheck;
+#define VS_FIRST_CONV_CHECK VS_CHK_TURN_GAPS
+#define VS_NUM_CONV_CHECKS  (VS_NUM_CHECKS - VS_FIRST_CONV_CHECK)
 
 /* Updated each time an evidence window closes (Framework 6). */
 typedef struct {
     float    t_sec;                  /* call time when the window closed               */
     float    voiced_sec;             /* voiced speech so far                           */
     uint32_t windows;                /* evidence windows closed so far                 */
-    float    value[VS_NUM_CHECKS];   /* this window's value (fast checks) or the
-                                        running value (slow checks: breath, silence)  */
+    float    value[VS_NUM_CHECKS];   /* this window's value (fast checks) or the running
+                                        value (slow checks: breath, silence, conversation) */
     float    susp[VS_NUM_CHECKS];    /* suspicion 0..1 (0 when not ready)              */
     uint8_t  ready[VS_NUM_CHECKS];
     float    window_contrib[VS_NUM_CHECKS]; /* evidence each check added in this window */
@@ -180,6 +187,10 @@ typedef struct VSDetector {
     uint32_t  ws_ddp_n, ws_kurt_n, ws_pd_n, ws_f2_n, ws_f2_jumps;
     float     slow_prev[VS_NUM_CHECKS];     /* slow-check suspicion at the last window */
 
+    /* conversation checks, set by the call layer */
+    float     conv_value[VS_NUM_CONV_CHECKS];
+    uint8_t   conv_ready[VS_NUM_CONV_CHECKS];
+
     /* fusion and alert state */
     VSFusion  fusion;
     uint8_t   prior_locked;                 /* the context can no longer be changed */
@@ -198,6 +209,11 @@ void             vs_process_hop(VSDetector* d, const int16_t* pcm);   /* VS_HOP 
 int              vs_set_context(VSDetector* d, int unknown_number, int international, int saved_contact);
 const VSFusion*  vs_default_fusion(void);
 void             vs_set_fusion(VSDetector* d, const VSFusion* f);   /* call before the audio */
+
+/* Called by the call layer (vs_call.h) every hop: the running value of one conversation check
+ * (VS_CHK_TURN_GAPS ... VS_CHK_IGNORES_BARGE_IN). They are slow checks: each evidence window
+ * adds only the change in their suspicion. Returns -1 for any other check. */
+int              vs_set_conversation(VSDetector* d, int check, float value, int ready);
 
 /* Whole-call values of each check, for reports (the verdict holds per-window values). */
 void             vs_call_values(const VSDetector* d, float out[VS_NUM_CHECKS]);

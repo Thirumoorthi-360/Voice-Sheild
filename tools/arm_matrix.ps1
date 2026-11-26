@@ -31,7 +31,8 @@ foreach ($p in $profiles.Keys) {
     $ram[$p] = & (Join-Path $out "sizeof.exe")
 }
 
-"{0,-36} {1,-11} {2,9} {3,9}  {4}" -f "core", "profile", "code (B)", "RAM (B)", "floating point"
+"{0,-36} {1,-11} {2,9} {3,9} {4,10}  {5}" -f "core", "profile", "code (B)", "RAM (B)", "call (B)", "floating point"
+$callSrc = Join-Path $rt "vs_call.cpp"      # the call layer (E06), on top of the detector
 foreach ($t in $targets) {
     $plist = if ($t.soft) { $profiles.Keys } else { @("float") }
     foreach ($p in $plist) {
@@ -41,6 +42,10 @@ foreach ($t in $targets) {
         $text = ((& arm-none-eabi-size $obj)[1] -split "\s+")[1]
         $softFns = @(& arm-none-eabi-nm -u $obj | Select-String -Pattern "__aeabi_f|__aeabi_d|sf3|df3|sf2|si2sf|sf2si")
         $fp = if ($softFns.Count) { "software ($($softFns.Count) helpers)" } else { "hardware" }
-        "{0,-36} {1,-11} {2,9} {3,9}  {4}" -f $t.n, $p, $text, $ram[$p], $fp
+        $cobj = $obj -replace '\.o$', '_call.o'
+        & arm-none-eabi-g++ @($t.f) @common @($profiles[$p]) -I $rt -c $callSrc -o $cobj 2>&1 | Out-Null
+        $ctext = if ($LASTEXITCODE) { "FAILED" } else { ((& arm-none-eabi-size $cobj)[1] -split "\s+")[1] }
+        "{0,-36} {1,-11} {2,9} {3,9} {4,10}  {5}" -f $t.n, $p, $text, $ram[$p], $ctext, $fp
     }
 }
+"RAM is the detector alone; the call layer adds about 230 bytes (sizeof(VSCall) - sizeof(VSDetector))."
