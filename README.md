@@ -6,13 +6,13 @@ A live, on-device detector that flags likely AI-cloned voices during a phone cal
 Design documents: `VoiceShield.md` and `VoiceShield_Framework.md` (currently in `Downloads`).
 Work split and tracker: `D:\VoiceShield_Project_Split.xlsx`.
 
-> **Status (26 Nov 2026):** the detector core with per-window fusion and CUSUM, the host harness,
-> the simulated call generator, the codec tests and the fusion tests are built and run on a PC.
-> New: the call layer's conversation checks (E06) and a generator of two-sided calls (TT07).
-> Nothing has been tested on real voices, real clones, real two-sided calls or a board. The
-> simulated calls are circular (built from the model the checks look for), so the results below
-> test the code, not whether the method works. The fusion weights, offset c and thresholds h are
-> placeholders until they are learned from real data (T24).
+> **Status (28 Nov 2026):** the detector core with per-window fusion and CUSUM, the host harness,
+> the simulated call generator, the codec tests and the fusion tests are built and run on a PC,
+> with the call layer's conversation checks (E06) and a generator of two-sided calls (TT07).
+> **New: the first real-voice test** (one speaker against XTTS-v2 clones): no false alerts, but
+> no clone caught either, because the thresholds came from simulated calls (see "First
+> real-voice test"). Nothing has been tested on real two-sided calls or a board. The fusion
+> weights, offset c and thresholds h are placeholders until they are learned from real data (T24).
 
 ## Layout
 
@@ -32,6 +32,10 @@ Work split and tracker: `D:\VoiceShield_Project_Split.xlsx`.
 | `firmware/nucleo_f446re/` | E03, TT08 | Port: Nucleo-F446RE, ADC + DMA ping-pong mic input or a replay clip, DWT cycles, LED, vibration, serial log |
 | `firmware/linux/` | E03 | Port: Arm Linux / Cortex-A boards and PCs, 8 kHz PCM on stdin |
 | `tools/arm_matrix.ps1` | T14 | Compiles the detector for ten Arm cores and reports size and hardware/software floating point |
+| `tools/prepare_recordings.py` | TT10 | Real-voice test: sorts recordings, makes 8 kHz analysis copies at one speech level, reports quality |
+| `tools/match_recording_path.py`, `tools/add_matched_noise.py` | TT10 | Give each clone the recording codec and the room noise of the matching real recording |
+| `tools/compare_voices.py` | TT05 | Real vs clone per check and per codec: effect sizes with bootstrap intervals, verdicts (T16, T17) |
+| `tools/xtts/` | TT10 | Install XTTS-v2 on Windows (CPU) and clone the test passages from a voice sample |
 | `build.ps1` | | Build and run everything on Windows |
 
 Built from the call layer: E06 (conversation checks). The call-context prior (E09) is in the
@@ -266,6 +270,33 @@ measured with -fstack-usage); no double-precision maths. The complete Nucleo-F44
 firmware (detector only) is 21.0 KB of flash and 8.8 KB of RAM. Cycle counts on a real board
 (T33) are not measured yet.
 
+## First real-voice test (T16, T17; 28 Nov 2026)
+
+One consenting speaker read 10 phone-style passages; XTTS-v2 (CPU, default settings) cloned
+the same 10 passages from a separate 36 s voice sample. For a fair comparison each clone got
+the recording codec and the room noise of the matching real recording, then both went
+through clean, G.711, AMR-NB 12.2k and 4.75k, AMR-WB and Opus 16k. Recordings stay off GitHub.
+
+- **No clone was caught:** 60 of 60 clone runs LIKELY HUMAN (and 60 of 60 real runs, no false
+  alerts). The placeholder thresholds come from simulated bots with almost no wobble.
+- **Real and cloned still differ, in the expected direction, through every codec:** shimmer
+  (effect size d 4-6; 13.6% real vs 8.9% clone, clean), pitch contour (d 1.5-3.4) and jitter
+  (d about 1, except through AMR-WB). Clone jitter (about 1.4%) is far above the 0.70% threshold.
+- **Opposite to the design's assumption for this tool:** residual kurtosis (clone more
+  pulse-like) and formant jumps (clone steadier).
+- **Clean silence separated only while the clones had no background noise;** with matched noise
+  it vanishes.
+- A second real speaker's shimmer (10.4%) lies inside the clones' range: thresholds need
+  several speakers and learned weights (T24), or per-person profiles (E07).
+
+```powershell
+py -3.11 tools\prepare_recordings.py D:\recordings\spk01 --group human --speaker spk01
+D:\VoiceShield_tools\xtts-venv\Scripts\python.exe tools\xtts\make_xtts_clones.py --speaker spk01
+py -3.11 tools\add_matched_noise.py --clone <clones> --human <real originals> --out <noisy>
+py -3.11 tools\match_recording_path.py --clone <noisy> --human <real originals> --out <matched>
+py -3.11 tools\compare_voices.py --human <8 kHz real> --clone <8 kHz clones> --out report.md
+```
+
 ## Changes from VoiceShield.md Part F
 
 Found while testing this build; worth folding back into the document:
@@ -291,7 +322,8 @@ Found while testing this build; worth folding back into the document:
 Revised order from VoiceShield.md 13.8:
 
 1. Real clones of consenting speakers and matched human recordings, clean and through codecs
-   (T16, T17). The codec runner is ready for them. For the call layer: consented two-sided
+   (T16, T17). **Started 28 Nov** with one speaker and XTTS-v2 (see above); next, 3-5 more
+   speakers and a second tool of a different kind (a voice changer). For the call layer: consented two-sided
    calls with each side recorded separately, against at least one cascaded and one
    low-latency agent, with steady and jittery delay (Framework 9.1, T28). `vs_host` takes them
    directly as stereo WAVs (left = caller, right = user).
