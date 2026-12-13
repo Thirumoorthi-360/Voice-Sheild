@@ -6,12 +6,14 @@ A live, on-device detector that flags likely AI-cloned voices during a phone cal
 Design documents: `VoiceShield.md` and `VoiceShield_Framework.md`, kept outside the repo in
 `D:\VoiceShield\docs\design\`. Work split and tracker: `D:\VoiceShield\tracker\VoiceShield_Project_Split_updated.xlsx`.
 
-> **Status (28 Nov 2026):** the detector core with per-window fusion and CUSUM, the host harness,
+> **Status (13 Dec 2026):** the detector core with per-window fusion and CUSUM, the host harness,
 > the simulated call generator, the codec tests and the fusion tests are built and run on a PC,
 > with the call layer's conversation checks (E06) and a generator of two-sided calls (TT07).
-> **New: the first real-voice test** (one speaker against XTTS-v2 clones): no false alerts, but
-> no clone caught either, because the thresholds came from simulated calls (see "First
-> real-voice test"). Nothing has been tested on real two-sided calls or a board. The fusion
+> **New: the real-voice test with five speakers** against XTTS-v2 clones: no false alerts, but
+> no clone caught, and several checks point the opposite way to the design's assumption. With
+> learned weights the checks still separate real from cloned speech of a held-out speaker
+> (balanced accuracy 0.73, or 0.88 relative to the speaker's own voice; see "Real-voice test
+> with five speakers"). Nothing has been tested on real two-sided calls or a board. The fusion
 > weights, offset c and thresholds h are placeholders until they are learned from real data (T24).
 
 ## Layout
@@ -272,7 +274,65 @@ measured with -fstack-usage); no double-precision maths. The complete Nucleo-F44
 firmware (detector only) is 21.0 KB of flash and 8.8 KB of RAM. Cycle counts on a real board
 (T33) are not measured yet.
 
-## First real-voice test (T16, T17; 28 Nov 2026)
+## Real-voice test with five speakers (T16, T17; 13 Dec 2026)
+
+Five consenting speakers (spk01 from the first test below, plus spk03, spk04, spk05 and spk22)
+read the same phone-style passages on their own phones (AAC, MP3 or Opus; SNR about 17-64 dB).
+XTTS-v2 cloned each passage from the speaker's voice sample only: 48 passages in all (spk04
+sent no separate sample, so its p01 became the sample and is left out; spk05 skipped p01).
+As before, each clone got the codec, bitrate and room noise of the matching real recording,
+then both went through six channels. Recordings stay off GitHub.
+
+- **No clone caught, no false alert:** 288 of 288 clone runs and 288 of 288 real runs ended
+  LIKELY HUMAN.
+- **The first speaker's pattern does not generalise.** Clean channel, speakers whose 95%
+  interval of d separates as assumed / the opposite way:
+
+  | Check | As assumed | Opposite | Real means | Clone means |
+  |---|---|---|---|---|
+  | Shimmer | 4 | 1 | 8.8-14.3% | 6.2-13.5% |
+  | Pitch contour | 2 | 2 | 1.3-2.4% | 1.5-2.3% |
+  | Jitter | 1 | 4 | 0.91-1.56% | 1.14-1.60% |
+  | No breathing | 0 | 1 | | |
+  | Clean silence | 0 | 2 | | |
+  | F2 jumps | 1 | 3 | 3.3-10.0% | 4.5-6.0% |
+  | Kurtosis | 0 | 4 | 7.5-12.7 | 9.9-13.8 |
+
+  XTTS-v2 clones are not "too regular": their jitter is above that of four of the five
+  speakers, their residual is more pulse-like and their formants steadier.
+- **People differ more than real differs from clone.** One shimmer threshold for all speakers
+  reaches a balanced accuracy of 0.61; a threshold per speaker, 0.86.
+- **Learned weights work on a new person; a per-person baseline works better.** Leave one
+  speaker out, learn on the other four (logistic regression over the seven checks, per
+  recording):
+
+  | Channel | Raw values | Relative to the speaker's own real voice |
+  |---|---|---|
+  | Clean | 0.73 | 0.88 |
+  | G.711 | 0.76 | 0.89 |
+  | AMR-NB 12.2k | 0.73 | 0.74 |
+  | AMR-NB 4.75k | 0.60 | 0.69 |
+  | AMR-WB 12.65k | 0.73 | 0.85 |
+  | Opus 16k | 0.75 | 0.91 |
+
+  "Relative" = each recording against the same speaker's other real recordings, as a stored
+  profile of a known contact's voice would allow (E07). That baseline came from the same phone
+  and session, so these numbers are optimistic.
+- **Limits:** one cloning tool, about ten 20-48 s recordings per speaker, statistics per
+  recording (not yet per window through the CUSUM). The learned signs of jitter and kurtosis
+  may be specific to XTTS-v2.
+
+```powershell
+# label unnamed files by passage (checks itself on the labelled speakers first)
+<xtts-venv python> tools\identify_passages.py --ref spk01=<labelled folder> --ref spk03=<labelled folder> --validate --unknown <folder>
+# per speaker: prepare, clone, matched noise and codec, compare (as in the first test below), then combine
+py -3.11 tools\pool_speakers.py --run spk01=<rows.csv> --run spk03=<rows.csv> ... --out report.md
+```
+
+## First real-voice test, one speaker (T16, T17; 28 Nov 2026)
+
+The five-speaker test above shows that the pattern found here (shimmer, pitch contour and
+jitter all separating as assumed) holds for this speaker only.
 
 One consenting speaker read 10 phone-style passages; XTTS-v2 (CPU, default settings) cloned
 the same 10 passages from a separate 36 s voice sample. For a fair comparison each clone got
@@ -324,15 +384,17 @@ Found while testing this build; worth folding back into the document:
 Revised order from VoiceShield.md 13.8:
 
 1. Real clones of consenting speakers and matched human recordings, clean and through codecs
-   (T16, T17). **Started 28 Nov** with one speaker and XTTS-v2 (see above); next, 3-5 more
-   speakers and a second tool of a different kind (a voice changer). For the call layer: consented two-sided
+   (T16, T17). **Five speakers done by 13 Dec** with XTTS-v2 (see above); next, more speakers
+   and a second tool of a different kind (a voice changer). For the call layer: consented two-sided
    calls with each side recorded separately, against at least one cascaded and one
    low-latency agent, with steady and jittery delay (Framework 9.1, T28). `vs_host` takes them
    directly as stereo WAVs (left = caller, right = user).
 2. Choose the capture path (wired tap or speakerphone). It now also decides whether the
    conversation checks are available at all: a speakerphone mixes both sides.
 3. Learn the weights, c and h from per-window data (`vs_host -w`) of genuine and cloned calls
-   from the chosen path (T24-T26), including the three conversation weights.
+   from the chosen path (T24-T26), including the three conversation weights. The five-speaker
+   test says the signs must be learned too, and that a per-contact voice profile (E07) is worth
+   building.
 4. Flash the replay build to a Nucleo-F446RE and record the cycles per hop (T33); then the mic
    build with a mic module, checking overruns stay at 0 (T34).
 5. A board port with two audio inputs (E05), so the firmware can run the call layer.
