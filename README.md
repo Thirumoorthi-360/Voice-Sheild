@@ -35,6 +35,8 @@ Design documents: `VoiceShield.md` and `VoiceShield_Framework.md`, kept outside 
 | `tools/prepare_recordings.py` | TT10 | Real-voice test: sorts recordings, makes 8 kHz analysis copies at one speech level, reports quality |
 | `tools/match_recording_path.py`, `tools/add_matched_noise.py` | TT10 | Give each clone the recording codec and the room noise of the matching real recording |
 | `tools/compare_voices.py` | TT05 | Real vs clone per check and per codec: effect sizes with bootstrap intervals, verdicts (T16, T17) |
+| `tools/pool_speakers.py` | TT05 | Combines several speakers: per-speaker effect sizes, one global vs per-speaker thresholds, held-out-speaker accuracy (raw and relative to the speaker's own voice) |
+| `tools/identify_passages.py` | TT10 | Finds which passage an unnamed recording is (MFCC + DTW against labelled recordings), with a self-check |
 | `tools/xtts/` | TT10 | Install XTTS-v2 on Windows (CPU) and clone the test passages from a voice sample |
 | `build.ps1` | | Build and run everything on Windows |
 
