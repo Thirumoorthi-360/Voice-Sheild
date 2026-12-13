@@ -1,7 +1,7 @@
 """Prepare recordings for the VoiceShield real-voice test (T16, T17).
 
     py -3.11 tools\\prepare_recordings.py <source folder> --group human --speaker spk01
-                                          [--data D:\\VoiceShield_data]
+                                          [--data D:\\VoiceShield\\data]
 
 For every recording in the source folder named after a passage (p01 ... p10, or enrol; any
 extension, e.g. "p01.wav.mp4"):
@@ -32,7 +32,7 @@ from scipy.signal import resample_poly
 DECODE_RATE = 48000
 TARGET_DB = -26.0           # speech level of every analysis copy
 PEAK_LIMIT_DB = -1.0        # never raise a file so far that it clips
-NAME = re.compile(r"^(p\d{2}|enrol)\b", re.IGNORECASE)
+NAME = re.compile(r"^(p\d{2}|enrol|sample)\b", re.IGNORECASE)     # "sample" = the voice sample (enrol)
 
 
 def probe(path):
@@ -83,7 +83,7 @@ def main():
     ap.add_argument("src", help="folder with the recordings")
     ap.add_argument("--group", required=True, help="human, or clone\\<tool>")
     ap.add_argument("--speaker", required=True, help="speaker code, e.g. spk01")
-    ap.add_argument("--data", default=r"D:\VoiceShield_data")
+    ap.add_argument("--data", default=r"D:\VoiceShield\data")
     ap.add_argument("--analysis", help="folder for the 8 kHz copies (default: data\\work\\8k\\<group>\\<speaker>)")
     args = ap.parse_args()
 
@@ -95,6 +95,7 @@ def main():
     for f in files:
         src = os.path.join(args.src, f)
         key = NAME.match(f).group(1).lower()
+        key = "enrol" if key == "sample" else key
         ext = os.path.splitext(f)[1].lower()
         ext = ".m4a" if ext == ".mp4" else ext                  # audio-only MP4 = m4a
         is_enrol = key == "enrol"

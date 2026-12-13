@@ -2,14 +2,14 @@
 
     py -3.11 tools\\update_tracker_28nov.py [workbook]
 
-Applies on top of the filled-in tracker (default D:\\VoiceShield_Project_Split_updated.xlsx), in
+Applies on top of the filled-in tracker (default D:\\VoiceShield\\tracker\\VoiceShield_Project_Split_updated.xlsx), in
 place. Running it twice is harmless.
 """
 import sys
 
 from openpyxl import load_workbook
 
-PATH = sys.argv[1] if len(sys.argv) > 1 else r"D:\VoiceShield_Project_Split_updated.xlsx"
+PATH = sys.argv[1] if len(sys.argv) > 1 else r"D:\VoiceShield\tracker\VoiceShield_Project_Split_updated.xlsx"
 wb = load_workbook(PATH)
 
 
@@ -36,7 +36,7 @@ set_row(tt, "TT05", {"C": "tools/compare_voices.py (+ prepare_recordings.py, mat
                           "not built yet."})
 set_row(tt, "TT10", {"I": "27-28 Nov 2026: spk01 read p01-p10 (p01-p04 phone recorder, p05-p10 voice notes) and "
                           "a voice sample; spk02 read p05-p10 (consent form pending). XTTS-v2 clones of spk01 "
-                          "(tools/xtts). Data in D:\\VoiceShield_data (not on GitHub). Still to collect: more "
+                          "(tools/xtts). Data in D:\\VoiceShield\\data (not on GitHub). Still to collect: more "
                           "speakers, a second tool (voice changer), real calls."})
 
 tc = wb["Test Cases"]          # G Tools, I Result so far, J Status

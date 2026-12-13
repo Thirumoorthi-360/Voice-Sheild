@@ -2,7 +2,7 @@
 
     py -3.11 tools\\update_tracker_26nov.py [workbook]
 
-Applies on top of the filled-in tracker (default D:\\VoiceShield_Project_Split_updated.xlsx, as
+Applies on top of the filled-in tracker (default D:\\VoiceShield\\tracker\\VoiceShield_Project_Split_updated.xlsx, as
 written by update_tracker.py), in place, so nothing already in it is lost. Running it twice is
 harmless: rows are set, not added again.
 """
@@ -11,7 +11,7 @@ from copy import copy
 
 from openpyxl import load_workbook
 
-PATH = sys.argv[1] if len(sys.argv) > 1 else r"D:\VoiceShield_Project_Split_updated.xlsx"
+PATH = sys.argv[1] if len(sys.argv) > 1 else r"D:\VoiceShield\tracker\VoiceShield_Project_Split_updated.xlsx"
 wb = load_workbook(PATH)
 
 
@@ -54,7 +54,7 @@ def add_or_set(ws, values):
 COMPONENT = '=IFERROR(INDEX(Executable!$B$2:$B$200,MATCH(E{r},Executable!$A$2:$A$200,0)),"")'
 
 ex = wb["Executable"]          # C File(s), G Status, K Notes
-set_row(ex, "E02", {"K": "Rebuilt 21 Nov 2026 in D:\\VoiceShield\\rt. 26 Nov: 6.9 KB code (Cortex-M4F, GCC 15.2), "
+set_row(ex, "E02", {"K": "Rebuilt 21 Nov 2026 in D:\\VoiceShield\\code\\rt. 26 Nov: 6.9 KB code (Cortex-M4F, GCC 15.2), "
                          "7.9 KB state, no heap; three conversation checks added, set by the call layer (E06). "
                          "Thresholds and weights are initial values."})
 set_row(ex, "E06", {"C": "rt/vs_call.h, rt/vs_call.cpp (call layer)",
@@ -69,7 +69,7 @@ set_row(ex, "E09", {"C": "rt/voiceshield_rt.cpp (vs_set_context)",
                          "caller-ID information from the device, which an earbud may not have."})
 
 tt = wb["Test Tools"]          # C File / source, F Used by tests, G Status, I Notes
-set_row(tt, "TT01", {"I": "Rebuilt 21 Nov 2026 (D:\\VoiceShield\\rt). 26 Nov: a stereo WAV is a two-sided call "
+set_row(tt, "TT01", {"I": "Rebuilt 21 Nov 2026 (D:\\VoiceShield\\code\\rt). 26 Nov: a stereo WAV is a two-sided call "
                           "through the call layer (-e events, -m both sides mixed, -1 caller side only)."})
 set_row(tt, "TT06", {"C": "rt/make_dialogs.py (network model)", "G": "Built",
                      "I": "Built 26 Nov 2026 inside TT07: 300 ms round trip, steady or varying +-100 ms per turn. "

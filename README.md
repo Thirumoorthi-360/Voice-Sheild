@@ -3,8 +3,8 @@
 A live, on-device detector that flags likely AI-cloned voices during a phone call. It runs on
 8 kHz call audio 10 ms at a time, keeps no audio beyond 70 ms, and fits a Cortex-M4F.
 
-Design documents: `VoiceShield.md` and `VoiceShield_Framework.md` (currently in `Downloads`).
-Work split and tracker: `D:\VoiceShield_Project_Split.xlsx`.
+Design documents: `VoiceShield.md` and `VoiceShield_Framework.md`, kept outside the repo in
+`D:\VoiceShield\docs\design\`. Work split and tracker: `D:\VoiceShield\tracker\VoiceShield_Project_Split_updated.xlsx`.
 
 > **Status (28 Nov 2026):** the detector core with per-window fusion and CUSUM, the host harness,
 > the simulated call generator, the codec tests and the fusion tests are built and run on a PC,
@@ -291,7 +291,7 @@ through clean, G.711, AMR-NB 12.2k and 4.75k, AMR-WB and Opus 16k. Recordings st
 
 ```powershell
 py -3.11 tools\prepare_recordings.py D:\recordings\spk01 --group human --speaker spk01
-D:\VoiceShield_tools\xtts-venv\Scripts\python.exe tools\xtts\make_xtts_clones.py --speaker spk01
+D:\VoiceShield\cloning_tool\xtts-venv\Scripts\python.exe tools\xtts\make_xtts_clones.py --speaker spk01
 py -3.11 tools\add_matched_noise.py --clone <clones> --human <real originals> --out <noisy>
 py -3.11 tools\match_recording_path.py --clone <noisy> --human <real originals> --out <matched>
 py -3.11 tools\compare_voices.py --human <8 kHz real> --clone <8 kHz clones> --out report.md

@@ -1,11 +1,11 @@
-"""Update D:\\VoiceShield_Project_Split.xlsx with the results of the 21 Nov 2026 build."""
+"""Update D:\\VoiceShield\\tracker\\VoiceShield_Project_Split.xlsx with the results of the 21 Nov 2026 build."""
 from copy import copy
 
 from openpyxl import load_workbook
 
 import sys
 
-PATH = r"D:\VoiceShield_Project_Split.xlsx"
+PATH = r"D:\VoiceShield\tracker\VoiceShield_Project_Split.xlsx"
 OUT = sys.argv[1] if len(sys.argv) > 1 else PATH      # optional: write the result to another file
 wb = load_workbook(PATH)
 
@@ -20,7 +20,7 @@ def set_row(ws, key, updates):
 ex = wb["Executable"]          # C File(s), G Status, K Notes
 set_row(ex, "E01", {"G": "Next", "K": "Source not on this computer; rebuild from VoiceShield.md Parts A-E."})
 set_row(ex, "E02", {"G": "Built - not run on board",
-                    "K": "Rebuilt 21 Nov 2026 in D:\\VoiceShield\\rt. 6.3 KB code (Cortex-M4F, GCC 15.2), "
+                    "K": "Rebuilt 21 Nov 2026 in D:\\VoiceShield\\code\\rt. 6.3 KB code (Cortex-M4F, GCC 15.2), "
                          "6.3 KB state, no heap. Thresholds and weights are initial values."})
 set_row(ex, "E03", {"C": "firmware/nucleo_f446re (PlatformIO, bare-metal CMSIS)",
                     "D": "Nucleo-F446RE (Cortex-M4F, 168 MHz)",
@@ -32,7 +32,7 @@ set_row(ex, "E04", {"G": "Built - not run on board",
                          "CUSUM (CAUTION 2, ALERT 4). Weights, c and h are placeholders until T24."})
 
 tt = wb["Test Tools"]          # C File / source, G Status, I Notes
-set_row(tt, "TT01", {"G": "Built", "I": "Rebuilt 21 Nov 2026 (D:\\VoiceShield\\rt)."})
+set_row(tt, "TT01", {"G": "Built", "I": "Rebuilt 21 Nov 2026 (D:\\VoiceShield\\code\\rt)."})
 set_row(tt, "TT02", {"G": "Built", "I": "Rebuilt; pulses placed at fractional times on a 32 kHz grid."})
 set_row(tt, "TT08", {"C": "firmware/nucleo_f446re/src/main.cpp", "G": "Built - not run on board",
                      "I": "Replay build measures cycles per hop on a clip in flash, without a microphone."})
@@ -86,7 +86,7 @@ def has_id(ws, key):
     return any(row[0].value == key for row in ws.iter_rows(min_row=2))
 
 # E01 and the portability work (VoiceShield must run on any Arm device)
-set_row(ex, "E01", {"G": "Built", "K": "Built 21 Nov 2026 as D:\\VoiceShield\\lpc.cpp; lpc selftest passes T01-T07."})
+set_row(ex, "E01", {"G": "Built", "K": "Built 21 Nov 2026 as D:\\VoiceShield\\code\\lpc.cpp; lpc selftest passes T01-T07."})
 if not has_id(ex, "E16"):
     append_row(ex, ["E16", "Port layer + Arm Linux port", "firmware/common (vs_app, vs_port.h), firmware/linux",
                     "Any Arm device: one port file per board; Linux port for Cortex-A",

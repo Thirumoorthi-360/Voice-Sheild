@@ -1,17 +1,17 @@
 """Make XTTS-v2 clones of the VoiceShield passages (real-voice test, T16/T17).
 
-    D:\\VoiceShield_tools\\xtts-venv\\Scripts\\python.exe make_xtts_clones.py [--speaker spk01] [--only p01,p02]
+    D:\\VoiceShield\\cloning_tool\\xtts-venv\\Scripts\\python.exe make_xtts_clones.py [--speaker spk01] [--only p01,p02]
 
-Voice sample: D:\\VoiceShield_data\\reference\\<speaker>\\enrol.wav only (never the test recordings).
-Texts:        D:\\VoiceShield_data\\passages\\pNN.txt
-Output:       D:\\VoiceShield_data\\clone\\xtts\\<speaker>\\pNN.wav (24 kHz) and NOTES.txt
-Default XTTS-v2 settings, English, CPU. Model files are kept in D:\\VoiceShield_tools\\tts_models.
+Voice sample: D:\\VoiceShield\\data\\reference\\<speaker>\\enrol.wav only (never the test recordings).
+Texts:        D:\\VoiceShield\\data\\passages\\pNN.txt
+Output:       D:\\VoiceShield\\data\\clone\\xtts\\<speaker>\\pNN.wav (24 kHz) and NOTES.txt
+Default XTTS-v2 settings, English, CPU. Model files are kept in D:\\VoiceShield\\cloning_tool\\tts_models.
 The XTTS-v2 model is under the Coqui Public Model License: non-commercial use only.
 """
 import os
 
-os.environ.setdefault("TTS_HOME", r"D:\VoiceShield_tools\tts_models")
-os.environ.setdefault("HF_HOME", r"D:\VoiceShield_tools\hf_home")
+os.environ.setdefault("TTS_HOME", r"D:\VoiceShield\cloning_tool\tts_models")
+os.environ.setdefault("HF_HOME", r"D:\VoiceShield\cloning_tool\hf_home")
 os.environ.setdefault("COQUI_TOS_AGREED", "1")   # CPML, non-commercial: this research test
 
 import argparse
@@ -23,7 +23,7 @@ import torch
 import TTS
 from TTS.api import TTS as Synth
 
-DATA = r"D:\VoiceShield_data"
+DATA = r"D:\VoiceShield\data"
 MODEL = "tts_models/multilingual/multi-dataset/xtts_v2"
 SEED = 1234
 
